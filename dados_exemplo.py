@@ -1,14 +1,21 @@
-"""Preenche o sistema com dados de exemplo para testes manuais.
+"""Preenche o sistema com dados de exemplo para testes manuais e para a apresentação.
 
 Uso: py main.py --exemplo
 
-Os dados são "digitados" automaticamente pelos menus do próprio sistema, então
-passam pelas mesmas validações que uma pessoa usando o programa. Quando acabam,
-o controle volta para o teclado no menu principal.
+ATENÇÃO: apaga os dados já salvos (pasta dados/) antes de carregar os exemplos.
+
+Os dados são "preenchidos" nas janelas do próprio sistema por um usuário
+simulado, então passam pelas mesmas validações e são gravados pelos DAOs como
+se uma pessoa tivesse digitado. Quando acabam, aparece um resumo e as janelas
+voltam a ser controladas por quem está usando o programa.
 """
-import builtins
-import io
-import sys
+import os
+import shutil
+
+import FreeSimpleGUI as sg
+
+from persistencia.dao import DAO
+from usuario_simulado import UsuarioSimulado
 
 PACIENTES = [
     # nome, celular, CPF, nascimento
@@ -80,65 +87,74 @@ PAGAMENTOS = [
 ]
 
 
-def montar_entradas() -> list[str]:
-    """Sequência de respostas aos menus que cadastra todos os dados acima."""
-    entradas = ["1"]
-    for paciente in PACIENTES:
-        entradas += ["1", *paciente]
-    entradas += ["0", "2"]
-    for profissional in PROFISSIONAIS:
-        entradas += ["1", *profissional]
-    entradas += ["0", "3"]
-    for clinica in CLINICAS:
-        entradas += ["1", *clinica]
+FORMAS = {"1": 1, "2": 2, "3": 3}
+
+
+def montar_respostas() -> list:
+    """Sequência de cliques e formulários que cadastra todos os dados acima,
+    navegando pelo menu principal como uma pessoa faria."""
+    respostas = [1]
+    for nome, celular, cpf, nascimento in PACIENTES:
+        respostas += [1, {"nome": nome, "celular": celular, "cpf": cpf,
+                          "data_nascimento": nascimento}]
+    respostas += [0, 2]
+    for nome, celular, cpf, nascimento, especialidade, registro in PROFISSIONAIS:
+        respostas += [1, {"nome": nome, "celular": celular, "cpf": cpf,
+                          "data_nascimento": nascimento, "especialidade": especialidade,
+                          "registro_profissional": registro}]
+    respostas += [0, 3]
+    for nome, cidade, descricao, abertura, fechamento in CLINICAS:
+        respostas += [1, {"nome": nome, "cidade": cidade, "descricao": descricao,
+                          "horario_abertura": abertura, "horario_fechamento": fechamento}]
     for clinica, cpf in VINCULOS:
-        entradas += ["5", clinica, cpf]
-    entradas += ["0", "4"]
+        respostas += [5, clinica, cpf]
+    respostas += [0, 4]
     for tipo in TIPOS_EXTRAS:
-        entradas += ["1", tipo]
-    entradas += ["0", "5"]
-    for *dados, responsavel in ATENDIMENTOS:
-        entradas += ["1", *dados] + ([responsavel] if responsavel else [])
-    entradas += ["0", "6"]
-    for id_atendimento, *dados in PROCEDIMENTOS:
-        entradas += ["1", str(id_atendimento), *dados]
-    entradas += ["0", "7"]
+        respostas += [1, {"descricao": tipo}]
+    respostas += [0, 5]
+    for clinica, paciente, profissional, data, inicio, fim, tipo, valor, responsavel in ATENDIMENTOS:
+        respostas += [1, {"clinica": clinica, "cpf_paciente": paciente,
+                          "cpf_profissional": profissional, "data": data,
+                          "horario_inicio": inicio, "horario_fim": fim, "tipo": tipo,
+                          "valor": valor}]
+        if responsavel:
+            respostas.append(responsavel)
+    respostas += [0, 6]
+    for id_atendimento, descricao, custo, profissional in PROCEDIMENTOS:
+        respostas += [1, str(id_atendimento), {"descricao": descricao, "custo": custo,
+                                                "cpf_profissional": profissional}]
+    respostas += [0, 7]
     for forma, id_atendimento, data, valor, extras in PAGAMENTOS:
-        entradas += ["1", forma, str(id_atendimento), data, valor, *extras]
-    entradas += ["0"]
-    return entradas
+        respostas += [1, FORMAS[forma], {"id_atendimento": id_atendimento, "data": data,
+                                          "valor_pago": valor}]
+        if forma == "2":
+            respostas.append({"cpf_pagador": extras[0]})
+        elif forma == "3":
+            respostas.append({"numero_cartao": extras[0], "bandeira": extras[1]})
+    respostas += [0]
+    return respostas
 
 
-def ativar():
-    """Faz as próximas chamadas de input() responderem com os dados de exemplo.
+def apagar_dados_salvos():
+    if os.path.isdir(DAO.PASTA):
+        shutil.rmtree(DAO.PASTA)
 
-    Enquanto os dados são carregados, a saída fica escondida. Ao terminar, mostra
-    um resumo, reexibe o menu principal e volta a ler do teclado.
-    """
-    fila = montar_entradas()
-    input_original = builtins.input
-    saida_original = sys.stdout
-    saida_oculta = io.StringIO()
-    inicio_ultimo_trecho = 0
-    sys.stdout = saida_oculta
 
-    def input_com_dados(prompt=""):
-        nonlocal inicio_ultimo_trecho
-        if fila:
-            inicio_ultimo_trecho = saida_oculta.tell()
-            return fila.pop(0)
-
-        builtins.input = input_original
-        sys.stdout = saida_original
-        texto = saida_oculta.getvalue()
-        erros = [linha for linha in texto.splitlines() if "Erro" in linha]
-        print(f"Dados de exemplo carregados: {len(PACIENTES)} pacientes, "
+def mostrar_resumo(usuario: UsuarioSimulado):
+    erros = [m for m in usuario.mensagens if m.startswith("Erro")]
+    resumo = (f"Dados de exemplo carregados: {len(PACIENTES)} pacientes, "
               f"{len(PROFISSIONAIS)} profissionais, {len(CLINICAS)} clínicas, "
               f"{len(ATENDIMENTOS)} atendimentos, {len(PROCEDIMENTOS)} procedimentos e "
               f"{len(PAGAMENTOS)} pagamentos.")
-        for erro in erros:
-            print(f"Atenção, falha ao carregar: {erro}")
-        print(texto[inicio_ultimo_trecho:], end="")
-        return input_original(prompt)
+    if erros:
+        resumo += "\n\nProblemas ao carregar:\n" + "\n".join(erros)
+    sg.popup(resumo, title="Atendimento em Clínicas", modal=True)
 
-    builtins.input = input_com_dados
+
+def ativar(mostrar_resumo_ao_terminar=True) -> UsuarioSimulado:
+    """Apaga os dados salvos e faz as próximas janelas serem preenchidas com os
+    dados de exemplo. Deve ser chamado antes de criar o ControladorPrincipal."""
+    apagar_dados_salvos()
+    usuario = UsuarioSimulado(montar_respostas(), continuar_de_verdade=True,
+                              ao_terminar=mostrar_resumo if mostrar_resumo_ao_terminar else None)
+    return usuario.__enter__()
