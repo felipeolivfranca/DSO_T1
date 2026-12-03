@@ -21,7 +21,11 @@ class ControladorProfissional:
 
     def alterar_profissional(self):
         profissional = self.buscar_por_cpf(self.__tela.pega_cpf())
-        dados = self.__tela.pega_dados_profissional()
+        dados = self.__tela.pega_dados_profissional({
+            "nome": profissional.nome, "celular": profissional.celular, "cpf": profissional.cpf,
+            "data_nascimento": profissional.data_nascimento,
+            "especialidade": profissional.especialidade,
+            "registro_profissional": profissional.registro_profissional})
         self.__valida_dados_livres(dados["cpf"], dados["registro_profissional"], profissional)
         self.__dao.remove(profissional.cpf)
         profissional.nome = dados["nome"]

@@ -22,7 +22,9 @@ class ControladorPaciente:
 
     def alterar_paciente(self):
         paciente = self.buscar_por_cpf(self.__tela_paciente.pega_cpf())
-        dados = self.__tela_paciente.pega_dados_paciente()
+        dados = self.__tela_paciente.pega_dados_paciente({
+            "nome": paciente.nome, "celular": paciente.celular, "cpf": paciente.cpf,
+            "data_nascimento": paciente.data_nascimento})
         if dados["cpf"] != paciente.cpf:
             self.__valida_cpf_livre(dados["cpf"])
         self.__dao.remove(paciente.cpf)

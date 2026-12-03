@@ -27,7 +27,10 @@ class ControladorClinica:
 
     def alterar_clinica(self):
         clinica = self.buscar_por_nome(self.__tela.pega_nome())
-        dados = self.__tela.pega_dados_clinica()
+        dados = self.__tela.pega_dados_clinica({
+            "nome": clinica.nome, "cidade": clinica.cidade, "descricao": clinica.descricao,
+            "horario_abertura": clinica.horario_abertura,
+            "horario_fechamento": clinica.horario_fechamento})
         if dados["nome"].lower() != clinica.nome.lower():
             self.__valida_nome_livre(dados["nome"])
         self.__dao.remove(clinica.nome.lower())
