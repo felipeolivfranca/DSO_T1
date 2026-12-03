@@ -3,30 +3,38 @@ from limite.tela import Tela
 
 class TelaProcedimento(Tela):
     def mostra_menu(self) -> int:
-        print("\n---------- PROCEDIMENTOS ----------")
-        print("1 - Incluir procedimento")
-        print("2 - Alterar procedimento")
-        print("3 - Excluir procedimento")
-        print("4 - Listar procedimentos")
-        print("0 - Voltar")
-        return self.le_num_inteiro("Escolha a opção: ", [0, 1, 2, 3, 4])
+        return self.menu("Procedimentos", [
+            (1, "Incluir procedimento"),
+            (2, "Alterar procedimento"),
+            (3, "Excluir procedimento"),
+            (4, "Listar procedimentos"),
+            (0, "Voltar"),
+        ])
 
-    def pega_dados_procedimento(self) -> dict:
-        print("\n-- Dados do procedimento --")
-        return {
-            "descricao": self.le_texto("Descrição: "),
-            "custo": self.le_valor_decimal("Custo: "),
-            "cpf_profissional": self.le_cpf("CPF do profissional responsável: "),
-        }
+    def pega_dados_procedimento(self, dados_atuais: dict = None) -> dict:
+        return self.formulario("Dados do procedimento", [
+            ("descricao", "Descrição", "texto"),
+            ("custo", "Custo (R$)", "decimal"),
+            ("cpf_profissional", "CPF do profissional responsável", "cpf"),
+        ], self.__como_texto(dados_atuais))
 
     def pega_id(self) -> int:
-        return self.le_num_inteiro("ID do procedimento: ")
+        return self.pergunta("Procedimento", "ID do procedimento", "inteiro")
 
     def pega_id_atendimento(self) -> int:
-        return self.le_num_inteiro("ID do atendimento: ")
+        return self.pergunta("Procedimento", "ID do atendimento", "inteiro")
 
     def mostra_procedimento(self, dados: dict):
-        print(f"\nProcedimento {dados['id']} (atendimento {dados['id_atendimento']})")
-        print(f"Descrição: {dados['descricao']}")
-        print(f"Custo: {self.formata_valor(dados['custo'])}")
-        print(f"Profissional responsável: {dados['profissional']}")
+        self.mostra_procedimentos([dados])
+
+    def mostra_procedimentos(self, lista: list):
+        self.tabela("Procedimentos",
+                    ["ID", "Atendimento", "Descrição", "Custo", "Profissional responsável"],
+                    [[d["id"], d["id_atendimento"], d["descricao"],
+                      self.formata_valor(d["custo"]), d["profissional"]]
+                     for d in lista])
+
+    def __como_texto(self, dados: dict) -> dict:
+        if not dados:
+            return {}
+        return {**dados, "custo": f"{dados['custo']:.2f}".replace(".", ",")}

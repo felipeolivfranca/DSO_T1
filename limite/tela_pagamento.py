@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from excecoes.operacao_cancelada_exception import OperacaoCanceladaException
 from limite.tela import Tela
 
 
@@ -9,54 +10,75 @@ class TelaPagamento(Tela):
     CARTAO = 3
 
     def mostra_menu(self) -> int:
-        print("\n---------- PAGAMENTOS ----------")
-        print("1 - Incluir pagamento")
-        print("2 - Alterar pagamento")
-        print("3 - Excluir pagamento")
-        print("4 - Listar pagamentos")
-        print("5 - Consultar valor restante de um atendimento")
-        print("0 - Voltar")
-        return self.le_num_inteiro("Escolha a opção: ", [0, 1, 2, 3, 4, 5])
+        return self.menu("Pagamentos", [
+            (1, "Incluir pagamento"),
+            (2, "Alterar pagamento"),
+            (3, "Excluir pagamento"),
+            (4, "Listar pagamentos"),
+            (5, "Consultar valor restante de um atendimento"),
+            (0, "Voltar"),
+        ])
 
     def pega_forma(self) -> int:
-        print("\nForma de pagamento:")
-        print("1 - Dinheiro")
-        print("2 - PIX")
-        print("3 - Cartão de crédito")
-        return self.le_num_inteiro("Escolha a forma: ", [self.DINHEIRO, self.PIX, self.CARTAO])
+        forma = self.menu("Forma de pagamento", [
+            (self.DINHEIRO, "Dinheiro"),
+            (self.PIX, "PIX"),
+            (self.CARTAO, "Cartão de crédito"),
+            (0, "Cancelar"),
+        ])
+        if forma == 0:
+            raise OperacaoCanceladaException()
+        return forma
 
-    def pega_dados_pagamento(self, com_atendimento: bool = True) -> dict:
-        print("\n-- Dados do pagamento --")
-        dados = {}
+    def pega_dados_pagamento(self, com_atendimento: bool = True,
+                             dados_atuais: dict = None) -> dict:
+        campos = [("data", "Data do pagamento", "data"),
+                  ("valor_pago", "Valor pago (R$)", "decimal")]
         if com_atendimento:
-            dados["id_atendimento"] = self.le_num_inteiro("ID do atendimento: ")
-        dados["data"] = self.le_data("Data do pagamento (dd/mm/aaaa): ")
-        dados["valor_pago"] = self.le_valor_decimal("Valor pago: ")
-        return dados
+            campos.insert(0, ("id_atendimento", "ID do atendimento", "inteiro"))
+        return self.formulario("Dados do pagamento", campos, self.__como_texto(dados_atuais))
 
-    def pega_dados_pix(self) -> dict:
-        return {"cpf_pagador": self.le_cpf("CPF do pagador: ")}
+    def pega_dados_pix(self, dados_atuais: dict = None) -> dict:
+        return self.formulario("Pagamento por PIX", [
+            ("cpf_pagador", "CPF do pagador", "cpf"),
+        ], dados_atuais)
 
-    def pega_dados_cartao(self) -> dict:
+    def pega_dados_cartao(self, dados_atuais: dict = None) -> dict:
+        valores = dados_atuais
         while True:
-            numero = input("Número do cartão: ").strip().replace(" ", "")
-            if numero.isdigit() and 13 <= len(numero) <= 19:
-                break
-            print("Número de cartão inválido! Digite de 13 a 19 números.")
-        return {"numero_cartao": numero, "bandeira": self.le_texto("Bandeira: ")}
+            dados = self.formulario("Pagamento com cartão de crédito", [
+                ("numero_cartao", "Número do cartão", "texto"),
+                ("bandeira", "Bandeira", "texto"),
+            ], valores)
+            dados["numero_cartao"] = dados["numero_cartao"].replace(" ", "")
+            if dados["numero_cartao"].isdigit() and 13 <= len(dados["numero_cartao"]) <= 19:
+                return dados
+            self.mostra_mensagem("Número de cartão inválido! Digite de 13 a 19 números.")
+            valores = dados
 
-    def pega_id(self, mensagem: str = "ID do pagamento: ") -> int:
-        return self.le_num_inteiro(mensagem)
+    def pega_id(self, rotulo: str = "ID do pagamento") -> int:
+        return self.pergunta("Pagamento", rotulo, "inteiro")
 
     def mostra_pagamento(self, dados: dict):
-        print(f"\nPagamento {dados['id']} - {dados['forma']}")
-        print(f"Atendimento: {dados['id_atendimento']} | Paciente: {dados['paciente']}")
-        print(f"Data: {self.formata_data(dados['data'])}")
-        print(f"Valor pago: {self.formata_valor(dados['valor_pago'])}")
-        print(f"Restante do atendimento: {self.formata_valor(dados['restante'])}")
+        self.mostra_pagamentos([dados])
+
+    def mostra_pagamentos(self, lista: list):
+        self.tabela("Pagamentos",
+                    ["ID", "Forma", "Atendimento", "Paciente", "Data", "Valor pago",
+                     "Restante do atendimento"],
+                    [[d["id"], d["forma"], d["id_atendimento"], d["paciente"],
+                      self.formata_data(d["data"]), self.formata_valor(d["valor_pago"]),
+                      self.formata_valor(d["restante"])]
+                     for d in lista])
 
     def mostra_valor_restante(self, valor: Decimal):
         if valor <= 0:
-            print("Atendimento quitado.")
+            self.mostra_mensagem("Atendimento quitado.")
         else:
-            print(f"Valor restante: {self.formata_valor(valor)}")
+            self.mostra_mensagem(f"Valor restante: {self.formata_valor(valor)}")
+
+    def __como_texto(self, dados: dict) -> dict:
+        if not dados:
+            return {}
+        return {"data": self.formata_data(dados["data"]),
+                "valor_pago": f"{dados['valor_pago']:.2f}".replace(".", ",")}
