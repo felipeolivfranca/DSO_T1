@@ -1,6 +1,7 @@
 from entidade.tipo_atendimento import TipoAtendimento
 from excecoes.ja_cadastrado_exception import JaCadastradoException
 from excecoes.nao_encontrado_exception import NaoEncontradoException
+from excecoes.operacao_cancelada_exception import OperacaoCanceladaException
 from limite.tela_tipo_atendimento import TelaTipoAtendimento
 
 
@@ -33,9 +34,7 @@ class ControladorTipoAtendimento:
         if not self.__tipos:
             self.__tela.mostra_mensagem("Nenhum tipo de atendimento cadastrado.")
             return
-        self.__tela.mostra_mensagem("\nTipos de atendimento:")
-        for tipo in self.__tipos:
-            self.__tela.mostra_tipo({"descricao": tipo.descricao})
+        self.__tela.mostra_tipos([{"descricao": tipo.descricao} for tipo in self.__tipos])
 
     def abrir_tela(self):
         opcoes = {1: self.incluir_tipo_atendimento, 2: self.alterar_tipo_atendimento,
@@ -46,6 +45,8 @@ class ControladorTipoAtendimento:
                 return
             try:
                 opcoes[opcao]()
+            except OperacaoCanceladaException:
+                pass
             except (JaCadastradoException, NaoEncontradoException) as e:
                 self.__tela.mostra_mensagem(f"Erro: {e}")
 

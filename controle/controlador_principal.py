@@ -8,6 +8,7 @@ from controle.controlador_procedimento import ControladorProcedimento
 from controle.controlador_profissional import ControladorProfissional
 from controle.controlador_relatorio import ControladorRelatorio
 from controle.controlador_tipo_atendimento import ControladorTipoAtendimento
+from excecoes.operacao_cancelada_exception import OperacaoCanceladaException
 from limite.tela_principal import TelaPrincipal
 
 
@@ -53,6 +54,8 @@ class ControladorPrincipal:
                 opcoes[opcao]()
             except (KeyboardInterrupt, EOFError):
                 raise
+            except OperacaoCanceladaException:
+                pass
             except Exception as e:
                 self.__tela.mostra_mensagem(f"Erro inesperado: {e}")
 
