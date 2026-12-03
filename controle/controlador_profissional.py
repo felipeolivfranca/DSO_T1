@@ -1,6 +1,7 @@
 from entidade.profissional_saude import ProfissionalSaude
 from excecoes.ja_cadastrado_exception import JaCadastradoException
 from excecoes.nao_encontrado_exception import NaoEncontradoException
+from excecoes.operacao_cancelada_exception import OperacaoCanceladaException
 from limite.tela_profissional import TelaProfissional
 
 
@@ -38,15 +39,14 @@ class ControladorProfissional:
         if not self.__profissionais:
             self.__tela.mostra_mensagem("Nenhum profissional cadastrado.")
             return
-        for profissional in self.__profissionais:
-            self.__tela.mostra_profissional({
-                "nome": profissional.nome,
-                "celular": profissional.celular,
-                "cpf": profissional.cpf,
-                "data_nascimento": profissional.data_nascimento,
-                "especialidade": profissional.especialidade,
-                "registro_profissional": profissional.registro_profissional,
-            })
+        self.__tela.mostra_profissionais([{
+            "nome": profissional.nome,
+            "celular": profissional.celular,
+            "cpf": profissional.cpf,
+            "data_nascimento": profissional.data_nascimento,
+            "especialidade": profissional.especialidade,
+            "registro_profissional": profissional.registro_profissional,
+        } for profissional in self.__profissionais])
 
     def abrir_tela(self):
         opcoes = {1: self.incluir_profissional, 2: self.alterar_profissional,
@@ -57,6 +57,8 @@ class ControladorProfissional:
                 return
             try:
                 opcoes[opcao]()
+            except OperacaoCanceladaException:
+                pass
             except (JaCadastradoException, NaoEncontradoException) as e:
                 self.__tela.mostra_mensagem(f"Erro: {e}")
 

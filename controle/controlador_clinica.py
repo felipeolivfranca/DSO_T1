@@ -2,6 +2,7 @@ from controle.controlador_profissional import ControladorProfissional
 from entidade.clinica import Clinica
 from excecoes.ja_cadastrado_exception import JaCadastradoException
 from excecoes.nao_encontrado_exception import NaoEncontradoException
+from excecoes.operacao_cancelada_exception import OperacaoCanceladaException
 from excecoes.operacao_invalida_exception import OperacaoInvalidaException
 from limite.tela_clinica import TelaClinica
 
@@ -47,16 +48,15 @@ class ControladorClinica:
         if not self.__clinicas:
             self.__tela.mostra_mensagem("Nenhuma clínica cadastrada.")
             return
-        for clinica in self.__clinicas:
-            self.__tela.mostra_clinica({
-                "nome": clinica.nome,
-                "cidade": clinica.cidade,
-                "descricao": clinica.descricao,
-                "horario_abertura": clinica.horario_abertura,
-                "horario_fechamento": clinica.horario_fechamento,
-                "profissionais": [p.nome for p in clinica.profissionais],
-                "total_atendimentos": clinica.total_atendimentos(),
-            })
+        self.__tela.mostra_clinicas([{
+            "nome": clinica.nome,
+            "cidade": clinica.cidade,
+            "descricao": clinica.descricao,
+            "horario_abertura": clinica.horario_abertura,
+            "horario_fechamento": clinica.horario_fechamento,
+            "profissionais": [p.nome for p in clinica.profissionais],
+            "total_atendimentos": clinica.total_atendimentos(),
+        } for clinica in self.__clinicas])
 
     def abrir_tela(self):
         opcoes = {1: self.incluir_clinica, 2: self.alterar_clinica,
@@ -68,6 +68,8 @@ class ControladorClinica:
                 return
             try:
                 opcoes[opcao]()
+            except OperacaoCanceladaException:
+                pass
             except (JaCadastradoException, NaoEncontradoException,
                     OperacaoInvalidaException) as e:
                 self.__tela.mostra_mensagem(f"Erro: {e}")

@@ -3,6 +3,7 @@ from datetime import date
 from entidade.paciente import Paciente
 from excecoes.ja_cadastrado_exception import JaCadastradoException
 from excecoes.nao_encontrado_exception import NaoEncontradoException
+from excecoes.operacao_cancelada_exception import OperacaoCanceladaException
 from limite.tela_paciente import TelaPaciente
 
 
@@ -44,14 +45,13 @@ class ControladorPaciente:
         if not self.__pacientes:
             self.__tela_paciente.mostra_mensagem("Nenhum paciente cadastrado.")
             return
-        for paciente in self.__pacientes:
-            self.__tela_paciente.mostra_paciente({
-                "nome": paciente.nome,
-                "celular": paciente.celular,
-                "cpf": paciente.cpf,
-                "data_nascimento": paciente.data_nascimento,
-                "idade": paciente.calcular_idade(date.today()),
-            })
+        self.__tela_paciente.mostra_pacientes([{
+            "nome": paciente.nome,
+            "celular": paciente.celular,
+            "cpf": paciente.cpf,
+            "data_nascimento": paciente.data_nascimento,
+            "idade": paciente.calcular_idade(date.today()),
+        } for paciente in self.__pacientes])
 
     def abrir_tela(self):
         opcoes = {1: self.incluir_paciente, 2: self.alterar_paciente,
@@ -62,6 +62,8 @@ class ControladorPaciente:
                 return
             try:
                 opcoes[opcao]()
+            except OperacaoCanceladaException:
+                pass
             except (JaCadastradoException, NaoEncontradoException) as e:
                 self.__tela_paciente.mostra_mensagem(f"Erro: {e}")
 
