@@ -24,9 +24,6 @@ class TelaProcedimento(Tela):
     def pega_id_atendimento(self) -> int:
         return self.pergunta("Procedimento", "ID do atendimento", "inteiro")
 
-    def mostra_procedimento(self, dados: dict):
-        self.mostra_procedimentos([dados])
-
     def mostra_procedimentos(self, lista: list):
         self.tabela("Procedimentos",
                     ["ID", "Atendimento", "Descrição", "Custo", "Profissional responsável"],

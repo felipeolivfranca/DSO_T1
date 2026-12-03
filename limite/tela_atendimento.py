@@ -30,9 +30,6 @@ class TelaAtendimento(Tela):
     def pega_id(self) -> int:
         return self.pergunta("Atendimento", "ID do atendimento", "inteiro")
 
-    def mostra_atendimento(self, dados: dict):
-        self.mostra_atendimentos([dados])
-
     def mostra_atendimentos(self, lista: list):
         self.tabela("Atendimentos",
                     ["ID", "Tipo", "Clínica", "Paciente", "Responsável", "Profissional",

@@ -59,9 +59,6 @@ class TelaPagamento(Tela):
     def pega_id(self, rotulo: str = "ID do pagamento") -> int:
         return self.pergunta("Pagamento", rotulo, "inteiro")
 
-    def mostra_pagamento(self, dados: dict):
-        self.mostra_pagamentos([dados])
-
     def mostra_pagamentos(self, lista: list):
         self.tabela("Pagamentos",
                     ["ID", "Forma", "Atendimento", "Paciente", "Data", "Valor pago",
