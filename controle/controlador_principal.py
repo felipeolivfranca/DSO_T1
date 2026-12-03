@@ -34,6 +34,24 @@ class ControladorPrincipal:
             self.__controlador_clinica,
             self.__controlador_atendimento,
         )
+        self.__religar_referencias()
+
+    def __religar_referencias(self):
+        """Depois de carregar os arquivos, faz os objetos de um DAO apontarem para
+        os objetos dos outros DAOs (o pickle grava cópias em cada arquivo)."""
+        self.__controlador_clinica.religar_referencias()
+        self.__controlador_atendimento.religar_referencias()
+        self.__controlador_procedimento.religar_referencias()
+        self.__controlador_pagamento.religar_referencias()
+
+    def __salvar_dados(self):
+        """Grava todos os arquivos juntos, para que as cópias guardadas em cada um
+        fiquem iguais entre si."""
+        for controlador in (self.__controlador_paciente, self.__controlador_profissional,
+                            self.__controlador_clinica, self.__controlador_tipo_atendimento,
+                            self.__controlador_atendimento, self.__controlador_procedimento,
+                            self.__controlador_pagamento):
+            controlador.salvar()
 
     def iniciar(self):
         try:
@@ -58,6 +76,8 @@ class ControladorPrincipal:
                 pass
             except Exception as e:
                 self.__tela.mostra_mensagem(f"Erro inesperado: {e}")
+            finally:
+                self.__salvar_dados()
 
     def __abrir_tela_paciente(self):
         self.__controlador_paciente.abrir_tela()
@@ -84,5 +104,6 @@ class ControladorPrincipal:
         self.__controlador_relatorio.abrir_tela()
 
     def encerrar(self):
+        self.__salvar_dados()
         self.__tela.mostra_mensagem("\nSistema encerrado. Até logo!")
         sys.exit(0)
