@@ -22,9 +22,6 @@ class TelaPaciente(Tela):
     def pega_cpf(self) -> str:
         return self.pergunta("Paciente", "CPF do paciente", "cpf")
 
-    def mostra_paciente(self, dados: dict):
-        self.mostra_pacientes([dados])
-
     def mostra_pacientes(self, lista: list):
         self.tabela("Pacientes", ["Nome", "CPF", "Celular", "Nascimento", "Idade"],
                     [[d["nome"], d["cpf"], d["celular"],

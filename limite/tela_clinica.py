@@ -28,9 +28,6 @@ class TelaClinica(Tela):
     def pega_cpf_profissional(self) -> str:
         return self.pergunta("Profissional", "CPF do profissional", "cpf")
 
-    def mostra_clinica(self, dados: dict):
-        self.mostra_clinicas([dados])
-
     def mostra_clinicas(self, lista: list):
         self.tabela("Clínicas",
                     ["Nome", "Cidade", "Descrição", "Funcionamento",

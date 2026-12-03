@@ -19,9 +19,6 @@ class TelaTipoAtendimento(Tela):
     def pega_descricao(self) -> str:
         return self.pergunta("Tipo de atendimento", "Descrição do tipo de atendimento", "texto")
 
-    def mostra_tipo(self, dados: dict):
-        self.mostra_tipos([dados])
-
     def mostra_tipos(self, lista: list):
         self.tabela("Tipos de atendimento", ["Descrição"],
                     [[d["descricao"]] for d in lista])
