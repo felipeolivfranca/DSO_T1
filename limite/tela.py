@@ -51,20 +51,15 @@ class Tela(ABC):
 
         `campos` = [(chave, rotulo, tipo), ...] com tipo em
         texto, cpf, data, hora, decimal, inteiro.
+        O layout é montado de novo a cada tentativa, porque o FreeSimpleGUI
+        não permite reaproveitar componentes de uma janela anterior.
         """
         valores = valores or {}
         conversores = {"texto": self.__le_texto, "cpf": self.__le_cpf,
                        "data": self.__le_data, "hora": self.__le_hora,
                        "decimal": self.__le_decimal, "inteiro": self.__le_inteiro}
-        dicas = {"data": "dd/mm/aaaa", "hora": "hh:mm"}
-        layout = [[sg.Text(titulo, font=("Helvetica", 14))]]
-        for chave, rotulo, tipo in campos:
-            sufixo = f" ({dicas[tipo]})" if tipo in dicas else ""
-            layout.append([sg.Text(rotulo + sufixo, size=(28, 1)),
-                           sg.InputText(valores.get(chave, ""), key=chave, size=(30, 1))])
-        layout.append([sg.Button("Gravar", key="gravar"),
-                       sg.Button("Cancelar", key="cancelar")])
         while True:
+            layout = self.__monta_layout_formulario(titulo, campos, valores)
             botao, lidos = self.open(titulo, layout)
             if botao != "gravar":
                 self.close()
@@ -78,6 +73,17 @@ class Tela(ABC):
                 continue
             self.close()
             return resultado
+
+    def __monta_layout_formulario(self, titulo: str, campos: list, valores: dict) -> list:
+        dicas = {"data": "dd/mm/aaaa", "hora": "hh:mm"}
+        layout = [[sg.Text(titulo, font=("Helvetica", 14))]]
+        for chave, rotulo, tipo in campos:
+            sufixo = f" ({dicas[tipo]})" if tipo in dicas else ""
+            layout.append([sg.Text(rotulo + sufixo, size=(28, 1)),
+                           sg.InputText(valores.get(chave, ""), key=chave, size=(30, 1))])
+        layout.append([sg.Button("Gravar", key="gravar"),
+                       sg.Button("Cancelar", key="cancelar")])
+        return layout
 
     def pergunta(self, titulo: str, rotulo: str, tipo: str = "texto"):
         """Formulário de um único campo (usado por pega_cpf, pega_nome...)."""
