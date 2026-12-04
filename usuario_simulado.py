@@ -1,9 +1,7 @@
-"""Simula uma pessoa usando as janelas do sistema.
+"""Simula uma pessoa usando as janelas do sistema (usado pelos testes automatizados).
 
-Usado pelos testes automatizados e pelo modo com dados de exemplo
-(`py main.py --exemplo`). As respostas passam pelas telas, controladores e DAOs
-de verdade, com as mesmas validações de quem usa o programa; só a janela em si
-não é desenhada.
+As respostas passam pelas telas, controladores e DAOs de verdade, com as mesmas
+validações de quem usa o programa; só a janela em si não é desenhada.
 
 Cada resposta da lista atende uma janela, na ordem em que elas abrem:
 - número (int): botão clicado num menu;
@@ -32,15 +30,8 @@ class RespostasAcabaram(EOFError):
 
 
 class UsuarioSimulado:
-    def __init__(self, respostas: list = (), continuar_de_verdade: bool = False,
-                 ao_terminar=None):
-        """Se `continuar_de_verdade`, quando as respostas acabam as janelas voltam
-        a ser mostradas para uma pessoa de verdade (usado pelos dados de exemplo);
-        antes disso chama `ao_terminar(usuario)`, se informado."""
-        self.__ao_terminar = ao_terminar
+    def __init__(self, respostas: list = ()):
         self.__respostas = list(respostas)
-        self.__continuar_de_verdade = continuar_de_verdade
-        self.__open_original = Tela.open
         self.__patches = []
         self.mensagens = []
         self.janelas = []
@@ -84,11 +75,6 @@ class UsuarioSimulado:
 
     def __abrir(self, tela, titulo, layout):
         if not self.__respostas:
-            if self.__continuar_de_verdade:
-                self.parar()
-                if self.__ao_terminar:
-                    self.__ao_terminar(self)
-                return self.__open_original(tela, titulo, layout)
             raise RespostasAcabaram(f"Sem resposta para a janela '{titulo}'")
         resposta = self.__respostas.pop(0)
         self.janelas.append(titulo)
